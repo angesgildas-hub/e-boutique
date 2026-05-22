@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "510439607765",
+    "project_id": "gen-lang-client-0584738558",
+    "storage_bucket": "gen-lang-client-0584738558.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:510439607765:android:ae8576c639826300e3815c",
+        "android_client_info": {
+          "package_name": "com.eboutique.manager"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "510439607765-rghld7ton2hlkgspc1onah3ovrmqqief.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBemB60jcqbK94qc-bUGVmmYKVXFNnFGyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "510439607765-rghld7ton2hlkgspc1onah3ovrmqqief.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

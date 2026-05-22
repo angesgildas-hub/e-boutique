@@ -1,0 +1,7 @@
+{
+  "name": "E-Boutique Manager Pro",
+  "description": "Solution professionnelle de gestion de stock et de vente par G-TECH-LAB. Système sécurisé avec licence et export mobile.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

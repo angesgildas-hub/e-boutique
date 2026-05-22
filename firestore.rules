@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.get('ownerId', null) == request.auth.uid;
+    }
+
+    function isMe(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email == 'anges.gildas@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Shop Settings Validation ---
+    function isValidShopSettings(data) {
+      return data.name is string && data.name.size() > 0
+        && (data.get('email', null) == null || data.email is string)
+        && (data.get('phone', null) == null || data.phone is string)
+        && (data.get('address', null) == null || data.address is string)
+        && (data.get('logoUrl', null) == null || data.logoUrl is string)
+        && (data.get('settingsPassword', null) == null || data.settingsPassword is string)
+        && (data.get('isActivated', null) == null || data.isActivated is bool)
+        && (data.get('biometricsEnabled', null) == null || data.biometricsEnabled is bool)
+        && (data.get('status', null) == null || data.status in ['pending', 'approved', 'rejected'])
+        && (data.get('licenseExpiry', null) == null || data.licenseExpiry is timestamp)
+        && (data.get('isDeactivated', null) == null || data.isDeactivated is bool)
+        && (data.get('ownerEmail', null) == null || data.ownerEmail is string)
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    // --- Product Validation ---
+    function isValidProduct(data) {
+      return isOwner(data)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.price is number && data.price >= 0
+        && (data.get('costPrice', null) == null || data.costPrice is number)
+        && data.stockQuantity is number && data.stockQuantity >= 0
+        && (data.get('category', null) == null || (data.category is string && data.category.size() <= 128))
+        && (data.get('matricule', null) == null || (data.matricule is string && data.matricule.size() <= 128))
+        && (data.get('imageUrl', null) == null || (data.imageUrl is string && data.imageUrl.size() <= 1048576))
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    // --- Order Validation ---
+    function isValidOrder(data) {
+      return isOwner(data)
+        && data.customerId is string && (isValidId(data.customerId) || data.customerId == 'passager')
+        && data.customerName is string && data.customerName.size() > 0
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 100
+        && data.totalAmount is number && data.totalAmount >= 0
+        && (data.get('discount', null) == null || data.discount is number)
+        && data.status in ['pending', 'completed', 'cancelled']
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    // --- Customer Validation ---
+    function isValidCustomer(data) {
+      return isOwner(data)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && (data.get('email', null) == null || (data.email is string && data.email.size() <= 256))
+        && (data.get('phone', null) == null || (data.phone is string && data.phone.size() <= 64))
+        && (data.get('address', null) == null || (data.address is string && data.address.size() <= 1024))
+        && (data.get('totalSpent', null) == null || data.totalSpent is number)
+        && (data.get('matricule', null) == null || data.matricule is string)
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    // --- Audit Log Validation ---
+    function isValidAuditLog(data) {
+      return data.userId == request.auth.uid
+        && data.action is string && data.action.size() > 0 && data.action.size() <= 256
+        && (data.get('userName', null) == null || data.userName is string)
+        && (data.get('entity', null) == null || data.entity is string)
+        && (data.get('entityId', null) == null || data.entityId is string)
+        && (data.get('details', null) == null || data.details is string)
+        && data.timestamp is timestamp;
+    }
+
+    // --- Cash Closure Validation ---
+    function isValidCashClosure(data) {
+      return isOwner(data)
+        && data.totalSales is number && data.totalSales >= 0
+        && data.orderCount is number && data.orderCount >= 0
+        && data.closedAt is timestamp
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp);
+    }
+
+    // --- Expense Validation ---
+    function isValidExpense(data) {
+      return isOwner(data)
+        && data.amount is number && data.amount > 0
+        && data.category is string && data.category.size() > 0
+        && data.date is timestamp
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    // --- Mobile Transaction Validation ---
+    function isValidMobileTransaction(data) {
+      return isOwner(data)
+        && data.country is string && data.country.size() > 0 && data.country.size() <= 128
+        && data.operator is string && data.operator.size() > 0 && data.operator.size() <= 128
+        && data.type in ['deposit', 'withdrawal']
+        && data.amount is number && data.amount > 0
+        && data.customerPhone is string && data.customerPhone.size() > 0 && data.customerPhone.size() <= 64
+        && (data.get('customerName', null) == null || (data.customerName is string && data.customerName.size() <= 200))
+        && data.merchantNumber is string && data.merchantNumber.size() > 0 && data.merchantNumber.size() <= 64
+        && (data.get('reference', null) == null || (data.reference is string && data.reference.size() <= 128))
+        && data.status in ['completed', 'pending', 'failed']
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    // --- Collections ---
+
+    match /settings/{userId} {
+      allow get: if isMe(userId) || userId == 'shop' || isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create, update: if (isMe(userId) || (userId == 'shop' && isSuperAdmin()) || isSuperAdmin()) && isValidShopSettings(incoming());
+      allow delete: if isSuperAdmin() || isMe(userId);
+    }
+
+    match /users/{userId} {
+      allow get: if isMe(userId);
+      allow write: if isMe(userId);
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isSuperAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isSuperAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidAuditLog(incoming()) && isValidId(logId);
+      allow delete: if isSuperAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /cashClosures/{closureId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidCashClosure(incoming()) && isValidId(closureId);
+      allow delete: if isSignedIn() && isOwner(resource.data);
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidExpense(incoming()) && isValidId(expenseId);
+      allow update: if isSignedIn() && isOwner(existing()) && isValidExpense(incoming())
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isOwner(existing());
+    }
+
+    match /mobileTransactions/{transactionId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidMobileTransaction(incoming()) && isValidId(transactionId);
+      allow update: if isSignedIn() && isOwner(existing()) && isValidMobileTransaction(incoming())
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isOwner(existing());
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidProduct(incoming()) && isValidId(productId);
+      allow update: if isSignedIn() && isOwner(existing()) && isValidProduct(incoming()) 
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isOwner(existing());
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidOrder(incoming()) && isValidId(orderId);
+      allow update: if isSignedIn() && isOwner(existing()) && isValidOrder(incoming())
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isOwner(existing());
+    }
+
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidCustomer(incoming()) && isValidId(customerId);
+      allow update: if isSignedIn() && isOwner(existing()) && isValidCustomer(incoming())
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isSignedIn() && isOwner(existing());
+    }
+
+    match /mails/{mailId} {
+      allow create: if isSignedIn() && isValidId(mailId);
+      allow get, list, update, delete: if isSuperAdmin();
+    }
+  }
+}

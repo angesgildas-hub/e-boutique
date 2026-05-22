@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "An item for sale in the shop",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "matricule": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stockQuantity": { "type": "integer" },
+        "alertThreshold": { "type": "integer" },
+        "imageUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "price", "stockQuantity"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer purchase",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "matricule": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": { "type": "string" },
+              "name": { "type": "string" },
+              "quantity": { "type": "integer" },
+              "price": { "type": "number" }
+            }
+          }
+        },
+        "totalAmount": { "type": "number" },
+        "discount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerId", "items", "totalAmount", "status"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "A client of the boutique",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "matricule": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalSpent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Audit record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "action": { "type": "string" },
+        "entity": { "type": "string" },
+        "entityId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "details": { "type": "string" }
+      },
+      "required": ["userId", "action", "timestamp"]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "Shop commercial details and system status",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "settingsPassword": { "type": "string" },
+        "isActivated": { "type": "boolean" },
+        "biometricsEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "licenseExpiry": { "type": "string", "format": "date-time" },
+        "isDeactivated": { "type": "boolean" },
+        "ownerEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "UserExtendedProfile": {
+      "title": "UserExtendedProfile",
+      "description": "Extended user profile",
+      "type": "object",
+      "properties": {
+        "phoneNumber": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "displayName": { "type": "string" }
+      }
+    },
+    "CashClosure": {
+      "title": "CashClosure",
+      "description": "Daily cash register closure record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "totalSales": { "type": "number" },
+        "orderCount": { "type": "integer" },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "totalSales", "orderCount", "closedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Operational expense (rent, electricity, supplies, etc.)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "amount", "category", "date"]
+    },
+    "MobileTransaction": {
+      "title": "MobileTransaction",
+      "description": "Mobile money transfer or withdrawal record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "country": { "type": "string" },
+        "operator": { "type": "string" },
+        "type": { "type": "string", "enum": ["deposit", "withdrawal"] },
+        "amount": { "type": "number" },
+        "customerPhone": { "type": "string" },
+        "customerName": { "type": "string" },
+        "merchantNumber": { "type": "string" },
+        "reference": { "type": "string" },
+        "status": { "type": "string", "enum": ["completed", "pending", "failed"] },
+        "createdAt": { "type": "string", "format": "date/time" },
+        "updatedAt": { "type": "string", "format": "date/time" }
+      },
+      "required": ["ownerId", "country", "operator", "type", "amount", "customerPhone", "merchantNumber", "status"]
+    }
+  },
+  "firestore": {
+    "products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of products in the shop"
+    },
+    "orders/{orderId}": {
+      "schema": "Order",
+      "description": "Collection of orders placed by customers"
+    },
+    "customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Collection of customer profiles"
+    },
+    "auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "App usage logs"
+    },
+    "users/{userId}": {
+      "schema": "UserExtendedProfile",
+      "description": "Extended user profile information"
+    },
+    "settings/{userId}": {
+      "schema": "ShopSettings",
+      "description": "User-specific shop information"
+    },
+    "cashClosures/{closureId}": {
+      "schema": "CashClosure",
+      "description": "Records of daily cash closings"
+    },
+    "expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Operational expenses records"
+    },
+    "mobileTransactions/{transactionId}": {
+      "schema": "MobileTransaction",
+      "description": "Mobile money transaction records"
+    }
+  }
+}
